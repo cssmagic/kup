@@ -45,6 +45,21 @@ describe('parse()', () => {
 		})
 	})
 
+	it.each([
+		['numeric id', ['id: 123'], { id: 123 }],
+		['title', ['title: Meta Title'], { title: 'Meta Title' }],
+		['flow list', ['id: 123', 'tags: [a, b]'], { id: 123, tags: ['a', 'b'] }],
+		['block list', ['tags:', '  - a', '  - b'], { tags: ['a', 'b'] }],
+	])('parses a final %s in CRLF front matter and preserves body line endings', (_, lines, meta) => {
+		const input = ['---', ...lines, '---', '', 'First', 'Second', ''].join('\r\n')
+
+		expect(parse(input)).toEqual({
+			meta,
+			title: '',
+			content: 'First\r\nSecond\r\n',
+		})
+	})
+
 	it('falls back to the first h1 and removes it from content when meta.title is absent', () => {
 		const input = '\n# Heading from body\n\nBody line\n'
 
