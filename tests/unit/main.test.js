@@ -20,6 +20,32 @@ afterEach(async () => {
 })
 
 describe('main()', () => {
+	it('publishes and updates files in order using each file’s metadata', async () => {
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kup-main-test-'))
+		tempDirs.push(dir)
+		const first = path.join(dir, 'new.md')
+		const second = path.join(dir, 'existing.md')
+		await fs.writeFile(first, '---\nrepo: a/one\n---\n# First\n')
+		await fs.writeFile(second, '---\nrepo: b/two\nid: 42\n---\n# Second\n')
+		process.env.GITHUB_TOKEN = 'ghp_test_token_value_12345'
+		const post = vi.spyOn(syncModule, 'postIssue').mockResolvedValue(undefined)
+		const update = vi.spyOn(syncModule, 'updateIssue').mockResolvedValue(undefined)
+
+		await main({ _: [first, second], yes: true })
+
+		expect(post).toHaveBeenCalledWith(expect.objectContaining({ title: 'First' }),
+			'a/one', expect.objectContaining({ file: first, yes: true }))
+		expect(update).toHaveBeenCalledWith(expect.objectContaining({ title: 'Second' }), 'b/two', 42)
+		expect(post).toHaveBeenCalledBefore(update)
+	})
+
+	it('stops at a failed file without publishing later files', async () => {
+		const post = vi.spyOn(syncModule, 'postIssue').mockResolvedValue(undefined)
+		await expect(main({ _: ['missing.md', 'README.md'], repo: 'a/one' }))
+			.rejects.toThrow('missing.md')
+		expect(post).not.toHaveBeenCalled()
+	})
+
 	it('throws a KupError when the input file cannot be read', async () => {
 		await expect(main({
 			_: ['missing.md'],

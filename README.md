@@ -46,6 +46,16 @@ kup ./path/to/file.md --repo foo/bar --id 123
 
 Kup will update issue `123` in the `foo/bar` repository with the content of `file.md`.
 
+### Sync Multiple Files
+
+```sh
+kup first.md second.md --repo foo/bar
+```
+
+Kup processes files in order. Each file with an `id` in its metadata updates that issue. Files without an `id` create new issues. Omit `--repo` to resolve the repository separately for each file.
+
+Use `--id` and `--dump` only with a single file. If a file fails, Kup stops. Earlier changes remain in place.
+
 ### Dump an Existing Issue
 
 ```sh
