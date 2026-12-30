@@ -12,11 +12,31 @@ describe('CLI', () => {
 			cwd: projectRoot,
 		})
 
-		expect(result.stdout).toContain('kup <file> [options]')
+		expect(result.stdout).toContain('kup <file> [files...] [options]')
 		expect(result.stdout).toContain('--repo')
 		expect(result.stdout).toContain('--dump')
 		expect(result.stdout).toContain('-y, --yes')
 		expect(result.stdout).not.toContain('--debug')
+	})
+
+	it('parses all input files in order without posting', async () => {
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kup-cli-test-'))
+		try {
+			await fs.writeFile(path.join(dir, 'one.md'), '# First\n')
+			await fs.writeFile(path.join(dir, 'two.md'), '# Second\n')
+			const result = await execaNode(cliPath, ['one.md', 'two.md', '--parse-only'], { cwd: dir })
+
+			expect(result.stdout).toMatch(/title: 'First'[\s\S]*title: 'Second'/)
+			expect(result.stderr).toBe('')
+		} finally {
+			await fs.rm(dir, { recursive: true, force: true })
+		}
+	})
+
+	it.each([['--dump'], ['--id', '42']])('rejects %s for multiple files', async (...args) => {
+		const result = await execaNode(cliPath, ['a.md', 'b.md', ...args], { reject: false })
+		expect(result.exitCode).toBe(1)
+		expect(result.stderr).toContain('Cannot use ' + args[0] + ' with multiple files')
 	})
 
 	it('supports -y as an alias for --yes', async () => {

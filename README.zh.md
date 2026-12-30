@@ -46,6 +46,16 @@ kup ./path/to/file.md --repo foo/bar --id 123
 
 Kup 会把 `file.md` 文件的内容更新到 `foo/bar` 仓库的编号为 `123` 的 issue。
 
+### 批量同步文件
+
+```sh
+kup first.md second.md --repo foo/bar
+```
+
+Kup 按顺序处理各个文件。文件元数据中有 `id` 时更新对应的 issue，没有 `id` 时发布新 issue。省略 `--repo` 时，Kup 会为每个文件单独查找仓库。
+
+批量同步不支持 `--id` 和 `--dump`。如果处理某个文件时出错，Kup 会停止执行，之前已完成的操作仍然生效。
+
 ### 采集已有 issue
 
 ```sh
